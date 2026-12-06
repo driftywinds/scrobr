@@ -15,7 +15,7 @@ void main() {
       final text = entity.readAsStringSync();
       for (final pattern in patterns) {
         for (final match in pattern.allMatches(text)) {
-          keys.add(match.group(1)!);
+          keys.add(_decode(match.group(1)!));
         }
       }
     }
@@ -29,4 +29,14 @@ void main() {
       reason: 'Missing French catalog entries:\n${missing.join('\n')}',
     );
   });
+}
+
+String _decode(String value) {
+  return value
+      .replaceAll(r'\"', '"')
+      .replaceAll(r"\'", "'")
+      .replaceAll(r'\n', '\n')
+      .replaceAll(r'\r', '\r')
+      .replaceAll(r'\t', '\t')
+      .replaceAll(r'\\', '\\');
 }
