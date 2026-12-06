@@ -5,13 +5,18 @@ import 'package:scrobr/l10n/fr.dart';
 
 void main() {
   test('every literal tr() key has a French translation', () {
-    final pattern = RegExp(r'''tr\(\s*(["'])(.*?)\1''', dotAll: true);
+    final patterns = [
+      RegExp(r'tr\(\s*"((?:[^"\\]|\\.)*)"'),
+      RegExp(r"tr\(\s*'((?:[^'\\]|\\.)*)'"),
+    ];
     final keys = <String>{};
     for (final entity in Directory('lib').listSync(recursive: true)) {
       if (entity is! File || !entity.path.endsWith('.dart')) continue;
       final text = entity.readAsStringSync();
-      for (final match in pattern.allMatches(text)) {
-        keys.add(match.group(2)!);
+      for (final pattern in patterns) {
+        for (final match in pattern.allMatches(text)) {
+          keys.add(match.group(1)!);
+        }
       }
     }
 
