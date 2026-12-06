@@ -16,8 +16,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Request'), findsOneWidget);
-    await tester.tap(find.text('Request'));
+    final request = find.text('Request');
+    expect(request, findsOneWidget);
+    await tester.ensureVisible(request);
+    await tester.pumpAndSettle();
+    await tester.tap(request);
     await tester.pumpAndSettle();
     expect(state.posts, ['/media/series/123/request']);
   });
