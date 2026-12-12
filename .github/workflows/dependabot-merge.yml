@@ -21,21 +21,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
-          numbers=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open \
-            --json number,author --jq '.[] | select(.author.login == "dependabot[bot]") | .number')
+          echo "Open pull requests:"
+          gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 100 \
+            --json number,author,title | tee /tmp/prs.json
+          numbers=$(jq -r '.[] | select(.author.login | test("dependabot")) | .number' /tmp/prs.json)
+          echo "Dependabot numbers: [$numbers]"
           if [ -z "$numbers" ]; then
-            echo "No open Dependabot pull requests"
+            echo "::warning::No Dependabot pull requests found"
             exit 0
           fi
           for number in $numbers; do
             echo "::group::PR #$number"
-            gh pr view "$number" --repo "$GITHUB_REPOSITORY" --json title,mergeable --jq '"\(.title) mergeable=\(.mergeable)"'
             if gh pr checks "$number" --repo "$GITHUB_REPOSITORY"; then
-              if gh pr merge "$number" --repo "$GITHUB_REPOSITORY" --squash --delete-branch; then
-                echo "Merged #$number"
-              else
-                echo "::warning::Could not merge #$number"
-              fi
+              gh pr merge "$number" --repo "$GITHUB_REPOSITORY" --squash --delete-branch \
+                && echo "Merged #$number" \
+                || echo "::warning::Could not merge #$number"
             else
               echo "::warning::Checks are not green on #$number, leaving it open"
             fi
