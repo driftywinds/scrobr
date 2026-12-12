@@ -1,0 +1,43 @@
+name: Merge Dependabot
+
+# Temporary: merges green Dependabot pull requests with the workflow token.
+# Removed once the current batch is merged.
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge dependabot pull requests whose checks passed
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          numbers=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open \
+            --json number,author --jq '.[] | select(.author.login == "dependabot[bot]") | .number')
+          if [ -z "$numbers" ]; then
+            echo "No open Dependabot pull requests"
+            exit 0
+          fi
+          for number in $numbers; do
+            echo "::group::PR #$number"
+            gh pr view "$number" --repo "$GITHUB_REPOSITORY" --json title,mergeable --jq '"\(.title) mergeable=\(.mergeable)"'
+            if gh pr checks "$number" --repo "$GITHUB_REPOSITORY"; then
+              if gh pr merge "$number" --repo "$GITHUB_REPOSITORY" --squash --delete-branch; then
+                echo "Merged #$number"
+              else
+                echo "::warning::Could not merge #$number"
+              fi
+            else
+              echo "::warning::Checks are not green on #$number, leaving it open"
+            fi
+            echo "::endgroup::"
+          done
